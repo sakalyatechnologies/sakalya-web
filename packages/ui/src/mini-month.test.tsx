@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -22,15 +22,30 @@ describe("MiniMonth", () => {
     render(<MiniMonth value="2026-10-09" today="2026-10-09" locale="en-US" />);
     expect(screen.getByRole("grid", { name: "October 2026" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /October \d+, 2026/ })).toHaveLength(31);
-    // Oct 1, 2026 is a Thursday: with weeks starting Monday there are three blank cells first.
-    expect(screen.getAllByRole("row")[1]?.querySelectorAll('[role="gridcell"][aria-hidden="true"]')).toHaveLength(3);
+    // Oct 1, 2026 is a Thursday: with weeks starting Monday there are three blank gridcells first,
+    // all exposed in the accessibility tree so Oct 1 aligns under the Thursday column header.
+    const firstWeek = screen.getAllByRole("row")[1];
+    expect(firstWeek).toBeDefined();
+    if (firstWeek !== undefined) {
+      const cells = within(firstWeek).getAllByRole("gridcell");
+      expect(cells).toHaveLength(7);
+      expect(cells.slice(0, 3).every((cell) => cell.textContent === "" && cell.getAttribute("aria-hidden") === null)).toBe(true);
+      expect(cells[3]?.textContent).toBe("1");
+    }
   });
 
   it("starts weeks on Sunday when asked", () => {
     render(<MiniMonth value="2026-10-09" locale="en-US" weekStartsOn={0} />);
     const headers = screen.getAllByRole("columnheader").map((header) => header.getAttribute("aria-label"));
     expect(headers[0]).toBe("Sunday");
-    expect(screen.getAllByRole("row")[1]?.querySelectorAll('[role="gridcell"][aria-hidden="true"]')).toHaveLength(4);
+    const firstWeek = screen.getAllByRole("row")[1];
+    expect(firstWeek).toBeDefined();
+    if (firstWeek !== undefined) {
+      const cells = within(firstWeek).getAllByRole("gridcell");
+      expect(cells).toHaveLength(7);
+      expect(cells.slice(0, 4).every((cell) => cell.textContent === "" && cell.getAttribute("aria-hidden") === null)).toBe(true);
+      expect(cells[4]?.textContent).toBe("1");
+    }
   });
 
   it("marks today, the selected day and days with items for assistive technology", () => {
@@ -124,5 +139,20 @@ describe("MiniMonth", () => {
   it("falls back to a valid month when given nothing usable", () => {
     render(<MiniMonth value="not a date" locale="en-US" />);
     expect(screen.getByRole("grid", { name: "January 1970" })).toBeTruthy();
+  });
+
+  it("syncs the displayed month and tab stop when the controlled value changes to another month", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<MiniMonth value="2026-10-09" locale="en-US" />);
+    expect(screen.getByRole("grid", { name: "October 2026" })).toBeTruthy();
+    // User can browse away freely while value is unchanged.
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByRole("grid", { name: "November 2026" })).toBeTruthy();
+    // Updating the controlled value jumps to the new month and moves the tab stop there.
+    rerender(<MiniMonth value="2027-02-14" locale="en-US" />);
+    expect(screen.getByRole("grid", { name: "February 2027" })).toBeTruthy();
+    const feb14 = dayButton(/February 14, 2027/);
+    expect(feb14.getAttribute("tabindex")).toBe("0");
+    expect(feb14.closest('[role="gridcell"]')?.getAttribute("aria-selected")).toBe("true");
   });
 });
