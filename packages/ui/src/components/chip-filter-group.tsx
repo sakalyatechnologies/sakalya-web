@@ -6,7 +6,7 @@ export interface ChipFilterOption<V extends string> {
 }
 
 export interface ChipFilterGroupProps<V extends string> {
-  /** Names the group of chips for screen readers, such as "Filter patients". */
+  /** Names the group of chips for screen readers, such as "Filter items". */
   label: string;
   options: readonly ChipFilterOption<V>[];
   /** The chosen values. A single-select group still receives an array of 0 or 1 items. */

@@ -17,7 +17,7 @@ export interface PaginationProps {
   onPageChange: (page: number) => void;
   /** Text such as "Showing 11–20 of 42". */
   summary?: string | undefined;
-  /** The navigation landmark's name, such as "Invoice pages". */
+  /** The navigation landmark's name, such as "Results pages". */
   label?: string;
   labels?: Partial<PaginationLabels>;
   className?: string;
