@@ -54,18 +54,60 @@ describe("Carousel", () => {
     expect(screen.getByText("Slide C")).toBeTruthy();
   });
 
-  it("moves on a swipe, but not on a short drag", () => {
+  it("moves on a touch or pen swipe, but not on a short drag or mouse drag", () => {
     render(<Carousel label="Upcoming" slides={slides} />);
     const region = screen.getByRole("region", { name: "Upcoming" });
-    fireEvent.pointerDown(region, { clientX: 200 });
-    fireEvent.pointerUp(region, { clientX: 190 });
+    // Short touch drag does not move.
+    fireEvent.pointerDown(region, { clientX: 200, pointerType: "touch" });
+    fireEvent.pointerUp(region, { clientX: 190, pointerType: "touch" });
     expect(screen.getByText("Slide A")).toBeTruthy();
-    fireEvent.pointerDown(region, { clientX: 200 });
-    fireEvent.pointerUp(region, { clientX: 100 });
+    // Mouse drag (such as selecting text) does not move.
+    fireEvent.pointerDown(region, { clientX: 200, pointerType: "mouse" });
+    fireEvent.pointerUp(region, { clientX: 50, pointerType: "mouse" });
+    expect(screen.getByText("Slide A")).toBeTruthy();
+    // Touch swipe moves forward and back.
+    fireEvent.pointerDown(region, { clientX: 200, pointerType: "touch" });
+    fireEvent.pointerUp(region, { clientX: 100, pointerType: "touch" });
     expect(screen.getByText("Slide B")).toBeTruthy();
-    fireEvent.pointerDown(region, { clientX: 100 });
-    fireEvent.pointerUp(region, { clientX: 220 });
+    fireEvent.pointerDown(region, { clientX: 100, pointerType: "pen" });
+    fireEvent.pointerUp(region, { clientX: 220, pointerType: "pen" });
     expect(screen.getByText("Slide A")).toBeTruthy();
+  });
+
+  it("does not intercept arrow keys when focus is inside an editable control", async () => {
+    const user = userEvent.setup();
+    const editableSlides = [
+      {
+        id: "a",
+        label: "Asha",
+        content: (
+          <div>
+            <p>Slide A</p>
+            <input aria-label="Note" defaultValue="hello" />
+            <textarea aria-label="Details" defaultValue="world" />
+            <select aria-label="Choice" defaultValue="one">
+              <option value="one">One</option>
+              <option value="two">Two</option>
+            </select>
+            <div role="textbox" aria-label="Rich" contentEditable suppressContentEditableWarning>
+              Editable
+            </div>
+          </div>
+        ),
+      },
+      { id: "b", label: "Ben", content: <p>Slide B</p> },
+    ];
+    render(<Carousel label="Upcoming" slides={editableSlides} />);
+    for (const control of [
+      screen.getByRole("textbox", { name: "Note" }),
+      screen.getByRole("textbox", { name: "Details" }),
+      screen.getByRole("combobox", { name: "Choice" }),
+      screen.getByRole("textbox", { name: "Rich" }),
+    ]) {
+      control.focus();
+      await user.keyboard("{ArrowRight}{ArrowLeft}");
+      expect(screen.getByText("Slide A")).toBeTruthy();
+    }
   });
 
   it("can be controlled by the product", () => {
