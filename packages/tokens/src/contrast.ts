@@ -45,6 +45,7 @@ const CHECKS: readonly Check[] = [
   { label: "Links and accent text on cards", foreground: "primaryText", background: "surface", required: 4.5 },
   { label: "Accent text on accent tints", foreground: "primaryText", background: "primarySoft", required: 4.5 },
   { label: "Button label on the button", foreground: "onPrimary", background: "primary", required: 4.5 },
+  { label: "Button label on a hovered button", foreground: "onPrimary", background: "primaryHover", required: 4.5 },
   { label: "Menu text on the sidebar", foreground: "sidebarText", background: "sidebar", required: 4.5 },
   {
     label: "Active menu text on the active menu",

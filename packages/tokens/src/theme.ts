@@ -212,13 +212,21 @@ function darkColors(brand: HexColor): Theme["colors"] {
     readableOn(lifted) === WHITE && contrastRatio(withWhite, surface) >= AA_UI;
   const onPrimary = whiteWorks ? WHITE : INK;
   const primary = whiteWorks ? withWhite : ensureContrast(lifted, INK, AA_TEXT);
+  const primaryHover = ensureContrast(
+    onPrimary === WHITE ? darken(primary, 0.1) : lighten(primary, 0.1),
+    onPrimary,
+    AA_TEXT,
+  );
   const primarySoft = mix(brand, surface, 0.22);
+  // When `brand` is darker than `surface`, `primarySoft` is darker than `surface` too,
+  // so ensure contrast against both backgrounds.
+  const primaryText = ensureContrast(ensureContrast(primary, primarySoft, AA_TEXT), surface, AA_TEXT);
   return {
     brand,
     primary,
-    primaryHover: lighten(primary, 0.1),
+    primaryHover,
     primarySoft,
-    primaryText: ensureContrast(primary, primarySoft, AA_TEXT),
+    primaryText,
     onPrimary,
     background,
     surface,

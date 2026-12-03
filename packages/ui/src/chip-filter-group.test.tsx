@@ -13,8 +13,8 @@ const OPTIONS = [
 
 describe("ChipFilterGroup", () => {
   it("is a labelled group of toggle buttons", () => {
-    render(<ChipFilterGroup label="Filter patients" options={OPTIONS} value={["all"]} onValueChange={vi.fn()} />);
-    const group = screen.getByRole("group", { name: "Filter patients" });
+    render(<ChipFilterGroup label="Filter items" options={OPTIONS} value={["all"]} onValueChange={vi.fn()} />);
+    const group = screen.getByRole("group", { name: "Filter items" });
     expect(within(group).getAllByRole("button")).toHaveLength(3);
     expect(within(group).getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(group).getByRole("button", { name: "With balance" }).getAttribute("aria-pressed")).toBe("false");

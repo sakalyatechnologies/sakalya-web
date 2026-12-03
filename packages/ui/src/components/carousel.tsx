@@ -40,6 +40,25 @@ export interface CarouselProps {
 /** A horizontal swipe longer than this many pixels moves a slide. */
 const SWIPE_DISTANCE = 40;
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+    return true;
+  }
+  if (target instanceof HTMLElement && target.isContentEditable) {
+    return true;
+  }
+  const editable = target.closest("[contenteditable]");
+  if (editable === null) {
+    return false;
+  }
+  const value = editable.getAttribute("contenteditable");
+  return value === "" || value === "true" || value === "plaintext-only";
+}
+
 /**
  * One featured slide at a time in a hero tile, such as "next up" in a queue. Move with the
  * arrow buttons, the dots, a swipe, or Left and Right arrow keys while it has focus. Moving
@@ -63,6 +82,9 @@ export function Carousel({ label, slides, index, onIndexChange, labels, classNam
     onIndexChange?.(wrapped);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || isEditableTarget(event.target)) {
+      return;
+    }
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       goTo(current - 1);
@@ -71,9 +93,18 @@ export function Carousel({ label, slides, index, onIndexChange, labels, classNam
       goTo(current + 1);
     }
   };
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "mouse") {
+      return;
+    }
+    swipeFrom.current = event.clientX;
+  };
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     const from = swipeFrom.current;
     swipeFrom.current = null;
+    if (event.pointerType === "mouse") {
+      return;
+    }
     if (from !== null && Math.abs(event.clientX - from) > SWIPE_DISTANCE) {
       goTo(event.clientX < from ? current + 1 : current - 1);
     }
@@ -90,9 +121,7 @@ export function Carousel({ label, slides, index, onIndexChange, labels, classNam
       aria-roledescription="carousel"
       aria-label={label}
       onKeyDown={onKeyDown}
-      onPointerDown={(event) => {
-        swipeFrom.current = event.clientX;
-      }}
+      onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => {
         swipeFrom.current = null;

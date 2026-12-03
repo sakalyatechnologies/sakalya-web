@@ -118,6 +118,15 @@ export function MiniMonth({
 
   const [focused, setFocused] = useState<Ymd>(start);
   const [shown, setShown] = useState({ year: start.year, month: start.month });
+  const [prevValue, setPrevValue] = useState<IsoDate | undefined>(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    const next = value === undefined ? null : parseIsoDate(value);
+    if (next !== null) {
+      setFocused(next);
+      setShown({ year: next.year, month: next.month });
+    }
+  }
   const gridRef = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
 
@@ -217,7 +226,7 @@ export function MiniMonth({
           <div key={weekIndex} role="row" className="grid grid-cols-7 gap-1">
             {week.map((date, columnIndex) => {
               if (date === null) {
-                return <span key={columnIndex} role="gridcell" aria-hidden="true" />;
+                return <span key={columnIndex} role="gridcell" />;
               }
               const iso = toIso(date);
               const isSelected = selected !== null && toIso(selected) === iso;
