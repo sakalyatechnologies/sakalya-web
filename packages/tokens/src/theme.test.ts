@@ -57,6 +57,33 @@ describe("createTheme", () => {
     const theme = createTheme({ brand: hex("#2563eb"), mode: "light" });
     expect(theme.colors.primary).toBe("#2563eb");
   });
+
+  it.each([
+    ["#000033", "dark"],
+    ["#000033", "light"],
+    ["#996666", "dark"],
+    ["#996666", "light"],
+  ] as const)("meets WCAG AA for %s in %s mode, including surface and hover contrast", (brand, mode) => {
+    const theme = createTheme({ brand: hex(brand), mode });
+    expect(checkContrast(theme)).toEqual([]);
+    expect(contrastRatio(theme.colors.primaryText, theme.colors.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(theme.colors.primaryText, theme.colors.primarySoft)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(theme.colors.onPrimary, theme.colors.primaryHover)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("passes every contrast check across the 216-colour web-safe palette in both modes", () => {
+    const steps = ["00", "33", "66", "99", "cc", "ff"] as const;
+    for (const r of steps) {
+      for (const g of steps) {
+        for (const b of steps) {
+          const brand = hex(`#${r}${g}${b}`);
+          for (const mode of ["light", "dark"] as const) {
+            expect(checkContrast(createTheme({ brand, mode })), `${brand} ${mode}`).toEqual([]);
+          }
+        }
+      }
+    }
+  });
 });
 
 describe("status and accent text", () => {
@@ -103,6 +130,12 @@ describe("checkContrast", () => {
     const issues = checkContrast(broken);
     expect(issues[0]?.severity).toBe("error");
     expect(issues[0]?.tokens).toEqual(["sidebarText", "sidebar"]);
+  });
+
+  it("checks button labels on hovered buttons", () => {
+    const theme = createTheme({ brand: hex("#14a89a"), mode: "dark" });
+    const broken = { ...theme, colors: { ...theme.colors, primaryHover: theme.colors.onPrimary } };
+    expect(checkContrast(broken).map((issue) => issue.tokens)).toContainEqual(["onPrimary", "primaryHover"]);
   });
 });
 
